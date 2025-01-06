@@ -1,0 +1,21 @@
+{
+    "name": "c2vuc2vp/tv5",
+    "description": "Projet de portail captif pour TV5MONDE.",
+    "type": "project",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "C2vuc2vp\\Tv5\\": "app/"
+        }
+    },
+    "authors": [
+        {
+            "name": "c2vuc2vp",
+            "email": "c2vuc2vp@protonmail.com"
+        }
+    ],
+    "minimum-stability": "stable",
+    "require": {
+        "altorouter/altorouter": "^2.0"
+    }
+}
