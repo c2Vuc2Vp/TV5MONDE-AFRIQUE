@@ -9,7 +9,7 @@
   <meta name="keywords" content="portail captif, TV5MONDE, Wi-Fi gratuit, application mobile, WhatsApp">
 
   <!-- Favicons -->
-  <link href="assets/img/favicon.png" type="image/png" rel="icon">
+  <link href="app/views/auth/assets/images/brand/favico.ico" type="image/png" rel="icon">
   <link href="assets/img/apple-touch-icon.png" rel="apple-touch-icon">
 
   <!-- Fonts -->
@@ -33,8 +33,8 @@
   <header id="header" class="header d-flex align-items-center fixed-top">
     <div class="container-fluid container-xl position-relative d-flex align-items-center">
       <a href="#" class="logo d-flex align-items-center me-auto">
-        <img src="assets/img/logo.png" alt="Logo TV5MONDE">
-        <h1 class="sitename">TV5MONDE</h1>
+        <img src="assets/img/TV5.png" alt="Logo TV5MONDE">
+        <h1 class="sitename">TV5MONDE AFRIQUE</h1>
       </a>
 
       <nav id="navmenu" class="navmenu">
@@ -171,8 +171,8 @@
 
             <!-- Pied de la Modal -->
             <div class="modal-footer">
-              <button type="submit" id="submitLogin" class="btn btn-success" form="loginValue">CONNEXION</button>
-              <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#enregistrement">Inscription</button>
+              <button type="submit" id="submitLogin" class="btn btn-success" form="loginValue">SE CONNECTER</button>
+              <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#enregistrement">S'INSCRIRE</button>
             </div>
           </div>
         </div>
@@ -180,15 +180,15 @@
       <!-- FROM MODAL CLOSED -->
 
       <!-- FORM MODAL REGISTER OPEN -->
-      <div class="modal fade" id="enregistrement">
-        <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal fade" id="enregistrement" tabindex="-1" aria-labelledby="inscriptionLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content">
+            <div class="modal-header border-bottom">
+              <h5 class="modal-title" id="inscriptionLabel">Inscription</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
             <div class="modal-body">
-              <div class="card-header border-bottom">
-                <span class="login100-form-title">
-                  Inscription
-                </span>
-              </div>
               <div class="row" id="erreurRegister">
                   <!-- les erreurs seront ici -->
               </div>
@@ -247,9 +247,10 @@
                 </form>
               </div>
             </div>
+
             <div class="modal-footer">
-              <button id="submitRegister" class="btn btn-success" type="submit" name="register">INSCRIPTION</button>
-              <button class="btn btn-secondary" data-bs-target="#connexion" data-bs-toggle="modal">Connexion</button>
+              <button id="submitRegister" class="btn btn-success" type="submit" name="register">S'INSCRIRE</button>
+              <button class="btn btn-secondary" data-bs-target="#connexion" data-bs-toggle="modal">SE CONNECTER</button>
             </div>
           </div>
         </div>
@@ -285,6 +286,7 @@
 
   <!-- Main JS File -->
   <script src="assets/js/main.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <!-- SCRIPT TEXT -->
   <script>
@@ -353,16 +355,20 @@
                     });
                     errorHtml += '</div>';
                     $('#erreurRegister').html(errorHtml);
-                } else if (response.msgs) {
-                    // Afficher les messages de succès
-                    var successHtml = '<div class="alert alert-success">';
-                    response.msgs.forEach(function(msg) {
-                        successHtml += '<p>' + msg + '</p>';
-                    });
-                    successHtml += '</div>';
-                    $('#erreurRegister').html(successHtml);
+                }else if (response.msgs) {
+                  // Afficher les messages de succès avec SweetAlert
+                  Swal.fire({
+                      icon: 'success',
+                      title: 'Succès',
+                      html: response.msgs.join('<br>'), // Concaténer les messages avec un saut de ligne
+                      confirmButtonText: 'OK',
+                      willClose: () => {
+                          // Fermer SweetAlert et ouvrir le modal "connexion"
+                          $('#connexion').modal('show'); // Assurez-vous d'utiliser la bonne méthode pour votre framework (Bootstrap, etc.)
+                      }
+                  });
 
-                    $('#registerValue').trigger('reset');
+                  $('#registerValue').trigger('reset');
                 }
               },
               error: function () {

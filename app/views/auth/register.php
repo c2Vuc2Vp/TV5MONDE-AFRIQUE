@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['whatsapp']) && !empt
         $stmt->execute([$user_id]);
 
         // Attribuer la récompense de 15 minutes de connexion gratuite
-        $stmt = $db->prepare("INSERT INTO rewards (user_id, reward_type, reward_value) VALUES (?, 'FreeMinutes', 15)");
+        $stmt = $db->prepare("INSERT INTO rewards (user_id, reward_type, reward_value, reward_history) VALUES (?, 'FreeMinutes', 15, 15)");
         $stmt->execute([$user_id]);
 
         // Créer le dossier du membre

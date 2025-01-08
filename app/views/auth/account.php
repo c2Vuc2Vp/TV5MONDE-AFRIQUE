@@ -224,25 +224,14 @@ if (is_string($messages)) {
 					<div class="container-fluid main-container">
 						<div class="d-flex">
 							<a aria-label="Hide Sidebar" class="app-sidebar__toggle" data-bs-toggle="sidebar" href="#"></a>
+							<span id="timer"></span>
 							<!-- sidebar-toggle-->
 							<a class="logo-horizontal " href="account.php?id=<?=$userId?>">
 								<img src="../../../assets/img/TV5.png" class="header-brand-img desktop-logo" alt="logo">
-								<img src="../../../assets/img/TV5.png" class="header-brand-img light-logo1"
-									alt="logo">
+								<img src="../../../assets/img/TV5.png" class="header-brand-img light-logo1"	alt="logo">
 							</a>
 							<!-- LOGO -->
-							<div class="main-header-center ms-3 d-none d-xl-block">
-								<span id="timer"></span>
-							</div>
 							<div class="d-flex order-lg-2 ms-auto header-right-icons">
-								<div class="dropdown d-xl-none d-md-block d-none">
-									<span id="timer"></span>
-									<div class="dropdown-menu header-search dropdown-menu-start">
-										<div class="input-group w-100 p-2">
-											<span id="timer"></span>
-										</div>
-									</div>
-								</div>
 								<!-- SEARCH -->
 								<button class="navbar-toggler navresponsive-toggler d-md-none ms-auto" type="button"
 									data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent-4"
@@ -250,13 +239,9 @@ if (is_string($messages)) {
 									aria-label="Toggle navigation">
 									<span class="navbar-toggler-icon fe fe-more-vertical"></span>
 								</button>
+								
 								<div class="navbar navbar-collapse responsive-navbar p-0">
-									<div class="collapse navbar-collapse" id="navbarSupportedContent-4">
-										<div class="d-flex order-lg-2">
-											<div class="dropdown d-md-none d-flex">
-												<span id="timer"></span>
-											</div>
-											
+									<div class="collapse navbar-collapse" id="navbarSupportedContent-4">			
 											<div class="dropdown d-md-flex profile-1">
 												<a href="#" data-bs-toggle="dropdown" class="nav-link pe-2 leading-none d-flex animate">
 													<span>
@@ -303,6 +288,7 @@ if (is_string($messages)) {
 								</svg>
 							</div>
 							<ul class="side-menu">
+							<span id="timer"></span>
 								<li>
 									<h3>Menu</h3>
 								</li>
