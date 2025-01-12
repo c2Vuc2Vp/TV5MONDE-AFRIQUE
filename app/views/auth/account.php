@@ -56,7 +56,7 @@ $rewardValue = $reward ? $reward['reward_value'] : 15; // Récompense par défau
 $rewardHistory = $reward['reward_history'];
 
 // Récupérer le temps cumulé des récompenses de l'utilisateur
-$stmt = $db->prepare("SELECT SUM(reward_value) AS total_time FROM rewards WHERE user_id = ? AND reward_type = 'FreeMinutes'");
+$stmt = $db->prepare("SELECT SUM(reward_history) AS total_time FROM rewards WHERE user_id = ? AND reward_type = 'FreeMinutes'");
 $stmt->execute([$userId]);
 $result = $stmt->fetch();
 
@@ -138,73 +138,7 @@ if (is_string($messages)) {
     <!--- FONT-ICONS CSS -->
     <link href="assets/css/icons.css" rel="stylesheet"/>
     <script>
-        // JavaScript pour afficher le temps restant en temps réel
-        let remainingTime = <?php echo $remaining_time; ?>; // Temps restant en secondes
-
-        function updateTimer() {
-            if (remainingTime > 0) {
-                const minutes = Math.floor(remainingTime / 60);
-                const seconds = remainingTime % 60;
-                document.getElementById('timer').innerText = `${minutes} min ${seconds} sec`;
-                remainingTime--;
-
-                // Vérifier si 5 minutes restent
-                if (remainingTime === 300) {
-									Swal.fire({
-													icon: 'info',
-													title: 'Niveau',
-													text: 'Il vous reste 5 minutes ! Téléchargez l’application TV5MONDE Afrique pour profiter de 30 minutes supplémentaires.'
-											});
-                }
-
-                // Synchroniser avec le serveur toutes les 10 secondes
-                if (remainingTime % 10 === 0) {
-                    synchronizeWithServer(remainingTime);
-                }
-            } else {
-                document.getElementById('timer').innerText = "Temps écoulé";
-                clearInterval(timerInterval);
-
-                // Déconnecter l'utilisateur lorsque le temps atteint 0
-                fetch('/TV5/app/views/auth/logout.php', {
-                    method: 'POST',
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.status === 'success') {
-                        window.location.href = '/TV5/index.php'; // Rediriger vers la page d'accueil
-                    }
-                })
-                .catch(error => {
-                    console.error('Erreur lors de la déconnexion :', error);
-                });
-            }
-        }
-
-        // Fonction pour synchroniser le temps restant avec le serveur
-        function synchronizeWithServer(remainingTime) {
-            fetch('/TV5/app/views/auth/update-remaining-time.php', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ remaining_time: remainingTime }),
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.status === 'success') {
-                    console.log('Temps restant synchronisé avec le serveur.');
-                } else {
-                    console.error('Erreur lors de la synchronisation :', data.message);
-                }
-            })
-            .catch(error => {
-                console.error('Erreur lors de la synchronisation :', error);
-            });
-        }
-
-        // Démarrer le décompte
-        const timerInterval = setInterval(updateTimer, 1000); // Mettre à jour toutes les secondes
+        
     </script>
 </head>
 <body class="ltr app sidebar-mini light-mode">
@@ -274,7 +208,7 @@ if (is_string($messages)) {
 					<div class="app-sidebar__overlay" data-bs-toggle="sidebar"></div>
 					<div class="app-sidebar">
 						<div class="side-header">
-							<a class="header-brand1" href="index.html">
+							<a class="header-brand1" href="#">
 								<img src="../../../assets/img/TV5.png" class="header-brand-img desktop-logo" alt="logo">
 								<img src="../../../assets/img/TV5.png" class="header-brand-img toggle-logo" alt="logo">
 								<img src="../../../assets/img/TV5.png" class="header-brand-img light-logo" alt="logo">
@@ -453,7 +387,7 @@ if (is_string($messages)) {
 																	<td><strong>Niveau :</strong> <?=$currentLevel?></td>
 																</tr>
 																<tr>
-																	<td><strong>temps cumulé :</strong> <?=$userNom?></td>
+																	<td><strong>temps cumulé :</strong> <?=$total_time?></td>
 																</tr>
 																<tr>
 																	<td><strong>Whatsapp :</strong> <?=$userWhat?> </td>
@@ -771,6 +705,91 @@ if (is_string($messages)) {
 		<script src="assets/js/custom.js"></script>
 		<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 		<script>
+
+			function fetchRemainingTime() {
+				fetch('/TV5/app/views/auth/get-remaining-time.php') // Endpoint pour récupérer le temps restant
+				.then(response => response.json())
+				.then(data => {
+						if (data.status === 'success') {
+								remainingTime = data.remaining_time; // Mettre à jour la variable locale
+								updateTimer(); // Mettre à jour l'affichage
+						} else {
+								console.error('Erreur lors de la récupération du temps restant :', data.message);
+						}
+				})
+				.catch(error => {
+						console.error('Erreur lors de la récupération du temps restant :', error);
+				});
+			}
+
+			// JavaScript pour afficher le temps restant en temps réel
+			let remainingTime = <?php echo $remaining_time; ?>; // Temps restant en secondes
+
+			function updateTimer() {
+					if (remainingTime > 0) {
+							const minutes = Math.floor(remainingTime / 60);
+							const seconds = remainingTime % 60;
+							document.getElementById('timer').innerText = `${minutes} min ${seconds} sec`;
+							remainingTime--;
+
+							// Vérifier si 5 minutes restent
+							if (remainingTime === 300) {
+								Swal.fire({
+												icon: 'info',
+												title: 'Niveau',
+												text: 'Il vous reste 5 minutes ! Téléchargez l’application TV5MONDE Afrique pour profiter de 30 minutes supplémentaires.'
+										});
+							}
+
+							// Synchroniser avec le serveur toutes les 10 secondes
+							if (remainingTime % 10 === 0) {
+									synchronizeWithServer(remainingTime);
+							}
+					} else {
+							document.getElementById('timer').innerText = "Temps écoulé";
+							clearInterval(timerInterval);
+
+							// Déconnecter l'utilisateur lorsque le temps atteint 0
+							fetch('/TV5/app/views/auth/logout.php', {
+									method: 'POST',
+							})
+							.then(response => response.json())
+							.then(data => {
+									if (data.status === 'success') {
+											window.location.href = '/TV5/index.php'; // Rediriger vers la page d'accueil
+									}
+							})
+							.catch(error => {
+									console.error('Erreur lors de la déconnexion :', error);
+							});
+					}
+			}
+
+			// Fonction pour synchroniser le temps restant avec le serveur
+			function synchronizeWithServer(remainingTime) {
+					fetch('/TV5/app/views/auth/update-remaining-time.php', {
+							method: 'POST',
+							headers: {
+									'Content-Type': 'application/json',
+							},
+							body: JSON.stringify({ remaining_time: remainingTime }),
+					})
+					.then(response => response.json())
+					.then(data => {
+							if (data.status === 'success') {
+									console.log('Temps restant synchronisé avec le serveur.');
+							} else {
+									console.error('Erreur lors de la synchronisation :', data.message);
+							}
+					})
+					.catch(error => {
+							console.error('Erreur lors de la synchronisation :', error);
+					});
+			}
+
+			// Démarrer le décompte
+			const timerInterval = setInterval(updateTimer, 1000); // Mettre à jour toutes les secondes
+
 			document.addEventListener('DOMContentLoaded', function () {
 					<?php for ($level = $userLevel + 1; $level <= 4; $level++) { ?>
 					document.getElementById('uploadForm<?php echo $level; ?>').addEventListener('submit', function (e) {
@@ -783,25 +802,29 @@ if (is_string($messages)) {
 							})
 							.then(response => response.json())
 							.then(data => {
+								console.log(data);
 									if (data.success) {
-											Swal.fire({
-													icon: 'success',
-													title: 'Succès',
-													text: 'Votre image a été soumise avec succès !'
-											});
+										// Appeler fetchRemainingTime avant d'afficher la notification
+										fetchRemainingTime();
+										Swal.fire({
+												icon: 'success',
+												title: 'Succès',
+												text: 'Votre image a été soumise avec succès !'
+										});
 									} else {
 											Swal.fire({
 													icon: 'error',
 													title: 'Erreur',
-													text: 'Une erreur s\'est produite lors de la soumission de l\'image.'
+													text: data.message
 											});
 									}
 							})
 							.catch(error => {
+								console.error('Erreur lors de la soumission :', error);
 									Swal.fire({
 											icon: 'error',
 											title: 'Erreur',
-											text: 'Une erreur s\'est produite lors de la soumission de l\'image.'
+											text: data
 									});
 							});
 					});

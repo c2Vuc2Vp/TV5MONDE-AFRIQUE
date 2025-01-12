@@ -5,13 +5,19 @@ session_start(); // Si vous utilisez des sessions pour gérer l'utilisateur conn
 require __DIR__ . '/../../inc/database.php'; 
 $db = getDatabaseConnection();
 
-// Récupérer l'ID de l'utilisateur depuis l'URL
+// Récupérer l'ID de l'utilisateur depuis la session
 $userWhat = $_SESSION['auth'];
 
 // Récupérer les infos de l'utilisateur
 $stmt = $db->prepare("SELECT * FROM users WHERE whatsapp_number = ?");
 $stmt->execute([$userWhat]);
 $userInfo = $stmt->fetch();
+
+if (!$userInfo) {
+    echo json_encode(['success' => false, 'message' => 'Utilisateur non trouvé.']);
+    exit;
+}
+
 $userId = $userInfo['user_id'];
 $userNom = $userInfo['first_name'];
 $userGeo = $userInfo['geographic_area'];
@@ -36,9 +42,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // Vérifier si l'utilisateur est déjà au niveau demandé
+    $stmtCheckLevel = $db->prepare("
+        SELECT level_number FROM levels WHERE user_id = :user_id AND level_number = :level_number
+    ");
+    $stmtCheckLevel->execute([
+        ':user_id' => $userId,
+        ':level_number' => $level,
+    ]);
+    $existingLevel = $stmtCheckLevel->fetch();
+
+    if ($existingLevel) {
+        // L'utilisateur est déjà au niveau demandé
+        echo json_encode(['success' => false, 'message' => 'Vous avez déjà atteint ce niveau. Actualisez la page SVP!']);
+        exit;
+    }
+
     // Vérifier si un fichier a été téléversé
     if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
-        $uploadDir = '../../assets/users/'.$userWhat.'/';
+        $uploadDir = '../../assets/users/' . $userWhat . '/';
+
+        // Créer le répertoire s'il n'existe pas
+        if (!is_dir($uploadDir)) {
+            if (!mkdir($uploadDir, 0755, true)) {
+                echo json_encode(['success' => false, 'message' => 'Impossible de créer le répertoire de l\'utilisateur.']);
+                exit;
+            }
+        }
+
         $uploadFile = $uploadDir . basename($_FILES['image']['name']);
 
         // Déplacer le fichier téléversé
@@ -70,12 +101,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // 3. Mettre à jour la table `rewards`
                 // Récupérer les minutes de récompense en fonction du niveau
                 $rewardMinutes = $rewardMinutesByLevel[$level] ?? 0;
+                $rewardSeconds = $rewardMinutes * 60; // Convertir en secondes
 
                 // Mettre à jour `reward_value` et insérer dans `reward_history`
-                $stmtRewards = $db->prepare("INSERT INTO rewards (user_id, reward_type, reward_value, reward_history, level)
+                $stmtRewards = $db->prepare("
+                    INSERT INTO rewards (user_id, reward_type, reward_value, reward_history, level)
                     VALUES (:user_id, 'FreeMinutes', :reward_value, :reward_history, :level)
                     ON DUPLICATE KEY UPDATE
-                    reward_value = :reward_value,
+                    reward_value = reward_value + :reward_value,
                     reward_history = :reward_history
                 ");
                 $stmtRewards->execute([
@@ -84,6 +117,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':reward_history' => $rewardMinutes,
                     ':level' => $level,
                 ]);
+
+                // 4. Mettre à jour la table `user_sessions`
+                // Récupérer le `remaining_time` actuel
+                $stmtSession = $db->prepare("
+                    SELECT remaining_time FROM user_sessions WHERE user_id = :user_id
+                ");
+                $stmtSession->execute([':user_id' => $userId]);
+                $sessionInfo = $stmtSession->fetch();
+
+                if ($sessionInfo) {
+                    $remainingTime = (int)$sessionInfo['remaining_time'];
+                    $newRemainingTime = $remainingTime + $rewardSeconds;
+
+                    // Mettre à jour le `remaining_time`
+                    $stmtUpdateSession = $db->prepare("
+                        UPDATE user_sessions
+                        SET remaining_time = :remaining_time
+                        WHERE user_id = :user_id
+                    ");
+                    $stmtUpdateSession->execute([
+                        ':remaining_time' => $newRemainingTime,
+                        ':user_id' => $userId,
+                    ]);
+                } else {
+                    // Si aucune session n'existe, en créer une nouvelle
+                    $stmtInsertSession = $db->prepare("
+                        INSERT INTO user_sessions (user_id, remaining_time)
+                        VALUES (:user_id, :remaining_time)
+                    ");
+                    $stmtInsertSession->execute([
+                        ':user_id' => $userId,
+                        ':remaining_time' => $rewardSeconds,
+                    ]);
+                }
 
                 // Valider la transaction
                 $db->commit();

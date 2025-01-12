@@ -10,7 +10,7 @@ if (!isset($_SESSION['auth']) || empty($_SESSION['auth'])) {
 }
 
 // Récupérer le numéro de l'utilisateur depuis la session
-$userPhone = $_SESSION['auth']; // "0758591558"
+$userPhone = $_SESSION['auth']; 
 
 // Récupérer l'ID de l'utilisateur à partir du numéro de téléphone
 $stmt = $db->prepare("SELECT user_id FROM users WHERE whatsapp_number = ?");

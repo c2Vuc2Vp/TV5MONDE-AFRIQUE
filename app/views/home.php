@@ -348,13 +348,16 @@
                     // Redirection si l'inscription est réussie
                     window.location.href = response.redirect;
                 } else if (response.errors) {
-                    // Afficher les erreurs si présentes
-                    var errorHtml = '<div class="alert alert-danger">';
-                    response.errors.forEach(function(error) {
-                        errorHtml += '<p>' + error + '</p>';
-                    });
-                    errorHtml += '</div>';
-                    $('#erreurRegister').html(errorHtml);
+                  // Créer une chaîne de caractères pour afficher toutes les erreurs
+                  let errorMessages = response.errors.join('\n'); // Concaténer les erreurs avec un saut de ligne
+
+                  // Afficher une notification SweetAlert avec les erreurs
+                  Swal.fire({
+                      icon: 'error', // Icône d'erreur
+                      title: 'Erreur', // Titre de la notification
+                      text: errorMessages, // Contenu des erreurs
+                      confirmButtonText: 'OK' // Texte du bouton de confirmation
+                  });
                 }else if (response.msgs) {
                   // Afficher les messages de succès avec SweetAlert
                   Swal.fire({
