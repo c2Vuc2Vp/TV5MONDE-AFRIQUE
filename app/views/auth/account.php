@@ -232,60 +232,6 @@ if (is_string($messages)) {
 										<span class="side-menu__label">Acceuil</span>
 									</a>
 								</li>
-								<li>
-									<h3>Niveaux</h3>
-								</li>
-								<li class="slide">
-									<a class="side-menu__item" data-bs-toggle="slide" href="#">
-										<svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" enable-background="new 0 0 24 24" viewBox="0 0 24 24"><path d="M21.5,21h-19C2.223877,21,2,21.223877,2,21.5S2.223877,22,2.5,22h19c0.276123,0,0.5-0.223877,0.5-0.5S21.776123,21,21.5,21z M4.5,18.0888672h5c0.1326294,0,0.2597656-0.0527344,0.3534546-0.1465454l10-10c0.000061,0,0.0001221-0.000061,0.0001831-0.0001221c0.1951294-0.1952515,0.1950684-0.5117188-0.0001831-0.7068481l-5-5c0-0.000061-0.000061-0.0001221-0.0001221-0.0001221c-0.1951904-0.1951904-0.5117188-0.1951294-0.7068481,0.0001221l-10,10C4.0526733,12.3291016,4,12.4562378,4,12.5888672v5c0,0.0001831,0,0.0003662,0,0.0005493C4.0001831,17.8654175,4.223999,18.0890503,4.5,18.0888672z M14.5,3.2958984l4.2930298,4.2929688l-2.121582,2.121582l-4.2926025-4.293396L14.5,3.2958984z M5,12.7958984l6.671814-6.671814l4.2926025,4.293396l-6.6713867,6.6713867H5V12.7958984z"/></svg>
-										<span class="side-menu__label">Niveaux</span><i class="angle fa fa-angle-right"></i>
-									</a>
-									<ul class="slide-menu">
-										<li class="side-menu-label1"><a href="javascript:void(0)">Niveaux</a></li>
-
-										<?php
-											// Niveau actuel de l'utilisateur (exemple : 0)
-											$userLevel = $currentLevel;
-
-											// Étapes spécifiques pour chaque niveau
-											$levelSteps = [
-													1 => [
-															"Étape 1 : Télécharger et installer l'application <a href='https://play.google.com/store/apps/details?id=com.tv5.afrique&pcampaignid=web_share'>TV5MONDE Afrique</a>.",
-															"Étape 2 : Soumettez une capture d'écran en guise de preuve.",
-													],
-													2 => [
-															"Étape 1 : Suiver la chaine whatsapp TV5MONDE Afrique.",
-															"Étape 2 : Soumettez une capture d'écran en guise de preuve.",
-													],
-													3 => [
-															"Étape 1 : Consommer le contenus de la chaine whatsapp TV5MONDE Afrique",
-															"Étape 2 : Soumettez une capture d'écran en guise de preuve.",
-													],
-													4 => [
-															"Étape 1 : Liker, commenter, partager le contenus de la chaine whatsapp TV5MONDE Afrique",
-															"Étape 2 : Soumettez une capture d'écran en guise de preuve.",
-													],
-											];
-
-											if ($userLevel < 4) {
-												// Calculer le niveau suivant
-												$nextLevel = $userLevel + 1;
-										
-												// Afficher uniquement le niveau suivant
-												echo '
-												<li>
-														<a data-bs-toggle="modal" href="#levelModal' . $nextLevel . '">
-																Niveau ' . $nextLevel . '
-														</a>
-												</li>';
-											} else {
-													// Si l'utilisateur a déjà atteint le niveau maximum
-													echo '<li>Indisponible.</li>';
-											}
-										?>
-										
-									</ul>
-								</li>
 							</ul>
 							<div class="slide-right" id="slide-right"><svg xmlns="http://www.w3.org/2000/svg" fill="#7b8191"
 									width="24" height="24" viewBox="0 0 24 24">
@@ -366,6 +312,62 @@ if (is_string($messages)) {
 																</div>
 														<?php endif; ?></p>
 
+														<?php
+															// Niveau actuel de l'utilisateur (exemple : 0)
+															$userLevel = $currentLevel;
+
+															// Étapes spécifiques pour chaque niveau
+															$levelSteps = [
+																	1 => [
+																			"Étape 1 : Télécharger et installer l'application <a href='https://play.google.com/store/apps/details?id=com.tv5.afrique&pcampaignid=web_share'>TV5MONDE Afrique</a>.",
+																			"Étape 2 : Soumettez une capture d'écran en guise de preuve.",
+																	],
+																	2 => [
+																			"Étape 1 : Suiver la chaine whatsapp TV5MONDE Afrique.",
+																			"Étape 2 : Soumettez une capture d'écran en guise de preuve.",
+																	],
+																	3 => [
+																			"Étape 1 : Consommer le contenus de la chaine whatsapp TV5MONDE Afrique",
+																			"Étape 2 : Soumettez une capture d'écran en guise de preuve.",
+																	],
+																	4 => [
+																			"Étape 1 : Liker, commenter, partager le contenus de la chaine whatsapp TV5MONDE Afrique",
+																			"Étape 2 : Soumettez une capture d'écran en guise de preuve.",
+																	],
+															];
+
+															if ($userLevel < 4) {
+																// Calculer le niveau suivant
+																$nextLevel = $userLevel + 1;
+														
+																// Afficher uniquement le niveau suivant
+																
+																for ($level = $userLevel + 1; $level <= 4; $level++) {
+																	echo '
+																		<div class="modal-body">
+																				<p>Pour accéder au niveau ' . $level . ', vous devez accomplir les étapes suivantes :</p>
+																				<ul>';
+																				foreach ($levelSteps[$level] as $step) {
+																						echo '<li>' . $step . '</li>';
+																				}
+																				echo '</ul>
+																				<form id="uploadForm' . $level . '" enctype="multipart/form-data">
+																						<input type="hidden" name="level" value="' . $level . '">
+																						<div class="mb-3">
+																								<label for="imageUpload' . $level . '" class="form-label">Téléverser une preuve</label>
+																								<input type="file" class="form-control" id="imageUpload' . $level . '" name="image" required>
+																						</div>
+																						<input type="hidden" name="level" value="' . $level . '">
+																						<button type="submit" class="btn btn-primary">Soumettre</button>
+																				</form>
+																		</div>';
+																}
+															} else {
+																	// Si l'utilisateur a déjà atteint le niveau maximum
+																	echo '<p>Vous avez atteint le dernier niveau.</p>';
+															}
+														?>
+
 													</div>
 													<div class="border-top"></div>
 													<div class="table-responsive p-5">
@@ -407,38 +409,6 @@ if (is_string($messages)) {
 					</div>
 				</div>
 				<!-- CONTAINER CLOSED -->
-				<?php
-					for ($level = $userLevel + 1; $level <= 4; $level++) {
-						echo '
-						<div class="modal fade" id="levelModal' . $level . '" tabindex="-1" aria-labelledby="levelModalLabel' . $level . '" aria-hidden="true">
-								<div class="modal-dialog">
-										<div class="modal-content">
-												<div class="modal-header">
-														<h5 class="modal-title" id="levelModalLabel' . $level . '">Niveau ' . $level . '</h5>
-														<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-												</div>
-												<div class="modal-body">
-														<p>Pour accéder au niveau ' . $level . ', vous devez accomplir les étapes suivantes :</p>
-														<ul>';
-														foreach ($levelSteps[$level] as $step) {
-																echo '<li>' . $step . '</li>';
-														}
-														echo '</ul>
-														<form id="uploadForm' . $level . '" enctype="multipart/form-data">
-																<input type="hidden" name="level" value="' . $level . '">
-																<div class="mb-3">
-																		<label for="imageUpload' . $level . '" class="form-label">Téléverser une preuve</label>
-																		<input type="file" class="form-control" id="imageUpload' . $level . '" name="image" required>
-																</div>
-																<input type="hidden" name="level" value="' . $level . '">
-																<button type="submit" class="btn btn-primary">Soumettre</button>
-														</form>
-												</div>
-										</div>
-								</div>
-						</div>';
-				}
-				?>
 			</div>
 		</div>
 
