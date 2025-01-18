@@ -1,8 +1,8 @@
 <?php
-session_start(); // Si vous utilisez des sessions pour gérer l'utilisateur connecté
+session_start(); // Démarre la session pour accéder aux données de l'utilisateur connecté
 
 // Connexion à la base de données
-require __DIR__ . '/../../inc/database.php'; 
+require __DIR__ . '/../../inc/database.php';
 $db = getDatabaseConnection();
 
 // Récupérer l'ID de l'utilisateur depuis la session
@@ -27,10 +27,10 @@ $userRegistrationDate = $userInfo['registration_date'];
 
 // Minutes de récompense par niveau
 $rewardMinutesByLevel = [
-  1 => 30, // Niveau 1 : 30 minutes
-  2 => 30, // Niveau 2 : 30 minutes
-  3 => 15, // Niveau 3 : 15 minutes
-  4 => 10, // Niveau 4 : 10 minutes
+    1 => 30, // Niveau 1 : 30 minutes
+    2 => 30, // Niveau 2 : 30 minutes
+    3 => 15, // Niveau 3 : 15 minutes
+    4 => 10, // Niveau 4 : 10 minutes
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

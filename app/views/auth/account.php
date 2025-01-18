@@ -72,8 +72,8 @@ $session = $stmt->fetch();
 
 if (!$session) {
     // Insérer une nouvelle session avec le temps cumulé
-    $stmt = $db->prepare("INSERT INTO user_sessions (user_id, end_time, remaining_time) VALUES (?, NOW() + INTERVAL ? SECOND, ?)");
-    $stmt->execute([$userId, $total_time_seconds, $total_time_seconds]);
+    $stmt = $db->prepare("INSERT INTO user_sessions (user_id, remaining_time) VALUES (?, ?)");
+    $stmt->execute([$userId, $total_time_seconds]);
 } else {
     // Utiliser la session existante
     $remaining_time = $session['remaining_time'];
@@ -222,7 +222,6 @@ if (is_string($messages)) {
 								</svg>
 							</div>
 							<ul class="side-menu">
-							<span id="timer"></span>
 								<li>
 									<h3>Menu</h3>
 								</li>
@@ -341,27 +340,24 @@ if (is_string($messages)) {
 																$nextLevel = $userLevel + 1;
 														
 																// Afficher uniquement le niveau suivant
+																	echo '<div class="modal-body">
+																			<p>Pour accéder au niveau ' . $nextLevel . ', vous devez accomplir les étapes suivantes :</p>
+																			<ul>';
+																			foreach ($levelSteps[$nextLevel] as $step) {
+																					echo '<li>' . $step . '</li>';
+																			}
+																			echo '</ul>
+																			<form id="uploadForm' . $nextLevel . '" enctype="multipart/form-data">
+																					<input type="hidden" name="level" value="' . $nextLevel . '">
+																					<div class="mb-3">
+																							<label for="imageUpload' . $nextLevel . '" class="form-label">Téléverser une preuve</label>
+																							<input type="file" class="form-control" id="imageUpload' . $nextLevel . '" name="image" required>
+																					</div>
+																					<input type="hidden" name="level" value="' . $nextLevel . '">
+																					<button type="submit" class="btn btn-primary">Soumettre</button>
+																			</form>
+																	</div>';
 																
-																for ($level = $userLevel + 1; $level <= 4; $level++) {
-																	echo '
-																		<div class="modal-body">
-																				<p>Pour accéder au niveau ' . $level . ', vous devez accomplir les étapes suivantes :</p>
-																				<ul>';
-																				foreach ($levelSteps[$level] as $step) {
-																						echo '<li>' . $step . '</li>';
-																				}
-																				echo '</ul>
-																				<form id="uploadForm' . $level . '" enctype="multipart/form-data">
-																						<input type="hidden" name="level" value="' . $level . '">
-																						<div class="mb-3">
-																								<label for="imageUpload' . $level . '" class="form-label">Téléverser une preuve</label>
-																								<input type="file" class="form-control" id="imageUpload' . $level . '" name="image" required>
-																						</div>
-																						<input type="hidden" name="level" value="' . $level . '">
-																						<button type="submit" class="btn btn-primary">Soumettre</button>
-																				</form>
-																		</div>';
-																}
 															} else {
 																	// Si l'utilisateur a déjà atteint le niveau maximum
 																	echo '<p>Vous avez atteint le dernier niveau.</p>';
@@ -455,7 +451,7 @@ if (is_string($messages)) {
 		<script>
 
 			function fetchRemainingTime() {
-				fetch('/TV5/app/views/auth/get-remaining-time.php') // Endpoint pour récupérer le temps restant
+				fetch('get-remaining-time.php') // Endpoint pour récupérer le temps restant
 				.then(response => response.json())
 				.then(data => {
 						if (data.status === 'success') {
@@ -470,52 +466,9 @@ if (is_string($messages)) {
 				});
 			}
 
-			// JavaScript pour afficher le temps restant en temps réel
-			let remainingTime = <?php echo $remaining_time; ?>; // Temps restant en secondes
-
-			function updateTimer() {
-					if (remainingTime > 0) {
-							const minutes = Math.floor(remainingTime / 60);
-							const seconds = remainingTime % 60;
-							document.getElementById('timer').innerText = `${minutes} min ${seconds} sec`;
-							remainingTime--;
-
-							// Vérifier si 5 minutes restent
-							if (remainingTime === 300) {
-								Swal.fire({
-												icon: 'info',
-												title: 'Niveau',
-												text: 'Il vous reste 5 minutes ! Téléchargez l’application TV5MONDE Afrique pour profiter de 30 minutes supplémentaires.'
-										});
-							}
-
-							// Synchroniser avec le serveur toutes les 10 secondes
-							if (remainingTime % 10 === 0) {
-									synchronizeWithServer(remainingTime);
-							}
-					} else {
-							document.getElementById('timer').innerText = "Temps écoulé";
-							clearInterval(timerInterval);
-
-							// Déconnecter l'utilisateur lorsque le temps atteint 0
-							fetch('/TV5/app/views/auth/logout.php', {
-									method: 'POST',
-							})
-							.then(response => response.json())
-							.then(data => {
-									if (data.status === 'success') {
-											window.location.href = '/TV5/index.php'; // Rediriger vers la page d'accueil
-									}
-							})
-							.catch(error => {
-									console.error('Erreur lors de la déconnexion :', error);
-							});
-					}
-			}
-
 			// Fonction pour synchroniser le temps restant avec le serveur
 			function synchronizeWithServer(remainingTime) {
-					fetch('/TV5/app/views/auth/update-remaining-time.php', {
+					fetch('update-remaining-time.php', {
 							method: 'POST',
 							headers: {
 									'Content-Type': 'application/json',
@@ -578,6 +531,105 @@ if (is_string($messages)) {
 					});
 					<?php } ?>
 			});
+
+			// JavaScript pour afficher le temps restant en temps réel
+			let remainingTime = <?php echo $remaining_time; ?>; // Temps restant en secondes
+			let level = <?= $level; ?>; // Niveau actuel
+
+			function updateTimer() {
+					if (remainingTime > 0) {
+							const minutes = Math.floor(remainingTime / 60);
+							const seconds = remainingTime % 60;
+							document.getElementById('timer').innerText = `${minutes} min ${seconds} sec`;
+							remainingTime--;
+
+							if (level < 1) {
+
+								// Vérifier si 5 minutes restent
+								if (remainingTime === 300) {
+									Swal.fire({
+											icon: 'info',
+											title: 'Niveau',
+											text: 'Il vous reste 5 minutes ! Téléchargez l’application TV5MONDE Afrique pour profiter de 30 minutes supplémentaires.'
+									});
+
+								}
+								// vérifier si 2 minutes restent
+								else if (remainigTime === 120) {
+									Swal.fire({
+											icon: 'info',
+											title: 'Niveau',
+											text: 'Il vous reste 2 minutes ! Téléchargez l’application TV5MONDE Afrique pour profiter de 30 minutes supplémentaires.'
+									});
+								}
+								
+							}
+
+							// Synchroniser avec le serveur toutes les 10 secondes
+							if (remainingTime % 10 === 0) {
+									synchronizeWithServer(remainingTime);
+							}
+					} else {
+							document.getElementById('timer').innerText = "Temps écoulé";
+							clearInterval(timerInterval);
+
+							// Déconnecter l'utilisateur lorsque le temps atteint 0
+							fetch('timeout.php', {
+									method: 'POST',
+							})
+							.then(response => response.json())
+							.then(data => {
+									if (data.status === 'success') {
+										window.location.href = '/TV5/index.php'; // Rediriger vers la page d'accueil
+									}
+							})
+							.catch(error => {
+									console.error('Erreur lors de la déconnexion :', error);
+							});
+					}
+			}
+
+			function fetchBonus() {
+				fetch('bonus.php') // Remplacez par le chemin correct vers bonus.php
+				.then(response => {
+						if (!response.ok) {
+								throw new Error('Erreur réseau');
+						}
+						return response.json(); // Convertir la réponse en JSON
+				})
+				.then(data => {
+						if (data.success) {
+								// Afficher un pop-up de succès avec SweetAlert
+								Swal.fire({
+										icon: 'success', // Icône de succès
+										title: 'Succès !',
+										text: data.message, // Message renvoyé par bonus.php
+										confirmButtonText: 'OK'
+								});
+						} else {
+								// Afficher un pop-up d'erreur avec SweetAlert
+								Swal.fire({
+										icon: 'error', // Icône d'erreur
+										title: 'Erreur',
+										text: data.message, // Message renvoyé par bonus.php
+										confirmButtonText: 'OK'
+								});
+						}
+				})
+				.catch(error => {
+						// Afficher un pop-up d'erreur en cas de problème réseau
+						Swal.fire({
+								icon: 'error', // Icône d'erreur
+								title: 'Erreur réseau',
+								text: 'Une erreur s\'est produite lors de la requête. Veuillez réessayer.',
+								confirmButtonText: 'OK'
+						});
+				});
+			}
+
+			// Appeler fetchBonus toutes les 1h00m01s secondes
+			setInterval(fetchBonus, 3601000); // 10000 ms = 10 secondes
+
 		</script>
 
 	</body>
