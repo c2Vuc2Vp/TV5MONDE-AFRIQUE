@@ -30,19 +30,19 @@ $currentLevel = $level ? $level['level_number'] : 0; // Niveau actuel (0 par dé
 // Étapes spécifiques pour chaque niveau
 $levelSteps = [
     1 => [
-        "Étape 1 : Télécharger et installer l'application <a href='https://play.google.com/store/apps/details?id=com.tv5.afrique&pcampaignid=web_share'>TV5MONDE Afrique</a>.",
+        "Étape 1 : Télécharger et installer l'application TV5MONDE Afrique <a href='https://play.google.com/store/apps/details?id=com.tv5.afrique&pcampaignid=web_share' target='_blank'>Android </a> et <a href='https://apps.apple.com/ci/app/tv5monde-afrique/id946054618' target='_blank'>Iphone</a>.",
         "Étape 2 : Soumettez une capture d'écran en guise de preuve.",
     ],
     2 => [
-        "Étape 1 : Suivre la chaîne WhatsApp TV5MONDE Afrique.",
+        "Étape 1 : Suivre la chaîne WhatsApp <a href='https://whatsapp.com/channel/0029VaDYFjRLSmbcFRLbLw3Q' target='_blank'>TV5MONDE Afrique.</a>",
         "Étape 2 : Soumettez une capture d'écran en guise de preuve.",
     ],
     3 => [
-        "Étape 1 : Consommer le contenu de la chaîne WhatsApp TV5MONDE Afrique.",
+        "Étape 1 : Consommer le contenu de la chaîne WhatsApp <a href='https://whatsapp.com/channel/0029VaDYFjRLSmbcFRLbLw3Q' target='_blank'>TV5MONDE Afrique.</a>.",
         "Étape 2 : Soumettez une capture d'écran en guise de preuve.",
     ],
     4 => [
-        "Étape 1 : Liker, commenter, partager le contenu de la chaîne WhatsApp TV5MONDE Afrique.",
+        "Étape 1 : Liker, commenter, partager le contenu de la chaîne WhatsApp <a href='https://whatsapp.com/channel/0029VaDYFjRLSmbcFRLbLw3Q' target='_blank'>TV5MONDE Afrique.</a>.",
         "Étape 2 : Soumettez une capture d'écran en guise de preuve.",
     ],
 ];
