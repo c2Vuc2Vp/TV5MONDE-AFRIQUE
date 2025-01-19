@@ -1,119 +1,8 @@
 <?php
-// Démarrer la session
-session_start();
 
-// Vérifier si l'utilisateur est connecté
-if (!isset($_SESSION['auth']) || empty($_SESSION['auth'])) {
-    // Rediriger vers la page d'accueil si l'utilisateur n'est pas connecté
-    header('Location: /TV5/index.php');
-    exit(); // Arrêter l'exécution du script
-}
-
-// Récupérer l'ID de l'utilisateur depuis l'URL
-$userId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-
-// Vérifier si l'ID de l'utilisateur est valide
-if ($userId <= 0) {
-    // Rediriger vers la page d'accueil si l'ID est invalide
-    header('Location: /TV5/index.php');
-    exit();
-}
-
-// Connexion à la base de données
-require __DIR__ . '/../../inc/database.php'; 
-$db = getDatabaseConnection();
-
-// Obtenir la date et l'heure actuelles en PHP
-$currentDateTime = date('Y-m-d H:i:s');
-
-// Requête SQL pour mettre à jour last_login
-$stmt = $db->prepare("UPDATE users SET last_login = ? WHERE user_id = ?");
-$stmt->execute([$currentDateTime, $userId]);
-
-// Récupérer les infos de l'utilisateur
-$stmt = $db->prepare("SELECT * FROM users WHERE user_id = ?");
-$stmt->execute([$userId]);
-$userInfo = $stmt->fetch();
-$userNom = $userInfo['first_name'];
-$userGeo = $userInfo['geographic_area'];
-$userWhat = $userInfo['whatsapp_number'];
-$userLastLogin = $userInfo['last_login'];
-$userRegistrationDate = $userInfo['registration_date'];
-
-// Récupérer le niveau actuel de l'utilisateur
-$stmt = $db->prepare("SELECT level_number FROM levels WHERE user_id = ? ORDER BY achieved_date DESC LIMIT 1");
-$stmt->execute([$userId]);
-$level = $stmt->fetch();
-
-$currentLevel = $level ? $level['level_number'] : 0; // Niveau actuel (0 par défaut)
-
-// Récupérer la récompense associée au niveau actuel
-$stmt = $db->prepare("SELECT * FROM rewards WHERE user_id = ? AND reward_type = 'FreeMinutes' ORDER BY reward_id DESC LIMIT 1");
-$stmt->execute([$userId]);
-$reward = $stmt->fetch();
-
-$rewardValue = $reward ? $reward['reward_value'] : 15; // Récompense par défaut (15 minutes pour le niveau 0)
-$rewardHistory = $reward['reward_history'];
-
-// Récupérer le temps cumulé des récompenses de l'utilisateur
-$stmt = $db->prepare("SELECT SUM(reward_history) AS total_time FROM rewards WHERE user_id = ? AND reward_type = 'FreeMinutes'");
-$stmt->execute([$userId]);
-$result = $stmt->fetch();
-
-$total_time = $result['total_time'] ?? 0; // Temps cumulé en minutes
-
-// Convertir le temps cumulé en secondes
-$total_time_seconds = $total_time * 60;
-
-// Démarrer une nouvelle session si aucune session active n'existe
-$stmt = $db->prepare("SELECT * FROM user_sessions WHERE user_id = ? AND remaining_time > 0");
-$stmt->execute([$userId]);
-$session = $stmt->fetch();
-
-if (!$session) {
-    // Insérer une nouvelle session avec le temps cumulé
-    $stmt = $db->prepare("INSERT INTO user_sessions (user_id, remaining_time) VALUES (?, ?)");
-    $stmt->execute([$userId, $total_time_seconds]);
-} else {
-    // Utiliser la session existante
-    $remaining_time = $session['remaining_time'];
-}
-
-// Récupérer le temps restant de la session
-$stmt = $db->prepare("SELECT remaining_time FROM user_sessions WHERE user_id = ? AND remaining_time > 0");
-$stmt->execute([$userId]);
-$session = $stmt->fetch();
-
-$remaining_time = $session['remaining_time'] ?? 0;
-
-// Vérifier si 5 minutes restent et envoyer une notification
-if ($remaining_time <= 300) { // 300 secondes = 5 minutes
-    $stmt = $db->prepare("INSERT INTO notifications (user_id, message) VALUES (?, 'Il vous reste 5 minutes ! Téléchargez l’application TV5MONDE Afrique pour profiter de 30 minutes supplémentaires.')");
-    $stmt->execute([$userId]);
-}
-
-// Vérificatioin du niveau actuel
-if ($currentLevel == 0) {
-  $messages = "Salut $userNom, vous avez reçu $rewardHistory minutes pour la création de votre compte, ce qui vous met au niveau 0.";
-} elseif ($currentLevel == 1) {
-	$messages = "Salut $userNom, vous avez reçu $rewardHistory minutes supplémentaires pour avoir atteint le niveau 1.";
-} elseif ($currentLevel == 2) {
-	$messages = "Salut $userNom, vous avez reçu $rewardHistory minutes supplémentaires pour avoir atteint le niveau 2.";
-} elseif ($currentLevel == 3) {
-	$messages = "Salut $userNom, vous avez reçu $rewardHistory minutes supplémentaires pour avoir atteint le niveau 3.";
-} elseif ($currentLevel == 4) {
-	$messages = "Salut $userNom, vous avez reçu $rewardHistory minutes supplémentaires pour avoir atteint le niveau 4.";
-} else {
-    $messages = "Salut $userNom, vous êtes au niveau $currentLevel avec $rewardValue minutes de connexion.";
-}
-
-// Convertir $messages en tableau s'il s'agit d'une chaîne
-if (is_string($messages)) {
-    $messages = [$messages]; // Convertir en tableau
-}
+	require __DIR__ . '/../../req/auth/account.req.php';
 
 ?>
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -300,69 +189,11 @@ if (is_string($messages)) {
 												<div class="card-body p-0">
 													<div class="p-5">
 														<h3 class="card-title">STATUS</h3>
-														<p class="text-dark-light"> 
+														<p id="status" class="text-dark-light"> 
 
-														<!-- Afficher les messages de statu -->
-														<?php if (!empty($messages)) : ?>
-																<div class="success">
-																		<?php foreach ($messages as $message) : ?>
-																				<p><?php echo $message; ?></p>
-																		<?php endforeach; ?>
-																</div>
-														<?php endif; ?></p>
+														</p>
 
-														<?php
-															// Niveau actuel de l'utilisateur (exemple : 0)
-															$userLevel = $currentLevel;
-
-															// Étapes spécifiques pour chaque niveau
-															$levelSteps = [
-																	1 => [
-																			"Étape 1 : Télécharger et installer l'application <a href='https://play.google.com/store/apps/details?id=com.tv5.afrique&pcampaignid=web_share'>TV5MONDE Afrique</a>.",
-																			"Étape 2 : Soumettez une capture d'écran en guise de preuve.",
-																	],
-																	2 => [
-																			"Étape 1 : Suiver la chaine whatsapp TV5MONDE Afrique.",
-																			"Étape 2 : Soumettez une capture d'écran en guise de preuve.",
-																	],
-																	3 => [
-																			"Étape 1 : Consommer le contenus de la chaine whatsapp TV5MONDE Afrique",
-																			"Étape 2 : Soumettez une capture d'écran en guise de preuve.",
-																	],
-																	4 => [
-																			"Étape 1 : Liker, commenter, partager le contenus de la chaine whatsapp TV5MONDE Afrique",
-																			"Étape 2 : Soumettez une capture d'écran en guise de preuve.",
-																	],
-															];
-
-															if ($userLevel < 4) {
-																// Calculer le niveau suivant
-																$nextLevel = $userLevel + 1;
-														
-																// Afficher uniquement le niveau suivant
-																	echo '<div class="modal-body">
-																			<p>Pour accéder au niveau ' . $nextLevel . ', vous devez accomplir les étapes suivantes :</p>
-																			<ul>';
-																			foreach ($levelSteps[$nextLevel] as $step) {
-																					echo '<li>' . $step . '</li>';
-																			}
-																			echo '</ul>
-																			<form id="uploadForm' . $nextLevel . '" enctype="multipart/form-data">
-																					<input type="hidden" name="level" value="' . $nextLevel . '">
-																					<div class="mb-3">
-																							<label for="imageUpload' . $nextLevel . '" class="form-label">Téléverser une preuve</label>
-																							<input type="file" class="form-control" id="imageUpload' . $nextLevel . '" name="image" required>
-																					</div>
-																					<input type="hidden" name="level" value="' . $nextLevel . '">
-																					<button type="submit" class="btn btn-primary">Soumettre</button>
-																			</form>
-																	</div>';
-																
-															} else {
-																	// Si l'utilisateur a déjà atteint le niveau maximum
-																	echo '<p>Vous avez atteint le dernier niveau.</p>';
-															}
-														?>
+														<div class="modal-body" id="nextForm"></div>
 
 													</div>
 													<div class="border-top"></div>
@@ -382,10 +213,10 @@ if (is_string($messages)) {
 															</tbody>
 															<tbody class="col-lg-12 col-xl-6 p-0 border-top-0">
 																<tr>
-																	<td><strong>Niveau :</strong> <?=$currentLevel?></td>
+																	<td><strong>Niveau :</strong> <span id="currentLevel"></td>
 																</tr>
 																<tr>
-																	<td><strong>temps cumulé :</strong> <?=$total_time?>Min</td>
+																	<td><strong>temps cumulé :</strong> <span id="cumulTime"></span></td>
 																</tr>
 																<tr>
 																	<td><strong>Whatsapp :</strong> <?=$userWhat?> </td>
@@ -491,8 +322,9 @@ if (is_string($messages)) {
 			// Démarrer le décompte
 			const timerInterval = setInterval(updateTimer, 1000); // Mettre à jour toutes les secondes
 
+			// Formulaire de soumission pour le prochain niveau
 			document.addEventListener('DOMContentLoaded', function () {
-					<?php for ($level = $userLevel + 1; $level <= 4; $level++) { ?>
+					<?php for ($level = $currentLevel + 1; $level <= 4; $level++) { ?>
 					document.getElementById('uploadForm<?php echo $level; ?>').addEventListener('submit', function (e) {
 							e.preventDefault();
 							const formData = new FormData(this);
@@ -507,6 +339,14 @@ if (is_string($messages)) {
 									if (data.success) {
 										// Appeler fetchRemainingTime avant d'afficher la notification
 										fetchRemainingTime();
+										// Appeler cumulTime pour mettre à jour l'affichage le temps cumulé
+										cumulTime();
+										// Appeler currentLevel pour mettre à jour l'affichage du niveau
+										currentLevel();
+										// Appeler nextForm pour mettre à jour le formulaire du prochain level
+										nextForm();
+										// Appeler currentStatus pour mettre à jour le status de l'utilsateur
+										currentStatus();
 										Swal.fire({
 												icon: 'success',
 												title: 'Succès',
@@ -532,8 +372,51 @@ if (is_string($messages)) {
 					<?php } ?>
 			});
 
+			function submitForm(level) {
+					const form = document.getElementById(`uploadForm${level}`);
+					const formData = new FormData(form);
+
+					fetch('upload.php', {
+							method: 'POST',
+							body: formData
+					})
+					.then(response => response.json())
+					.then(data => {
+							if (data.success) {
+									// Appeler fetchRemainingTime avant d'afficher la notification
+									fetchRemainingTime();
+									// Appeler cumulTime pour mettre à jour l'affichage le temps cumulé
+									cumulTime();
+									// Appeler currentLevel pour mettre à jour l'affichage du niveau
+									currentLevel();
+									// Appeler nextForm pour mettre à jour le formulaire du prochain level
+									nextForm();
+									// Appeler currentStatus pour mettre à jour le status de l'utilsateur
+									currentStatus();
+									Swal.fire({
+											icon: 'success',
+											title: 'Succès',
+											text: 'Votre image a été soumise avec succès !'
+									});
+							} else {
+									Swal.fire({
+											icon: 'error',
+											title: 'Erreur',
+											text: data.message
+									});
+							}
+					})
+					.catch(error => {
+							console.error('Erreur lors de la soumission :', error);
+							Swal.fire({
+									icon: 'error',
+									title: 'Erreur',
+									text: 'Une erreur s\'est produite lors de la soumission.'
+							});
+					});
+			}
 			// JavaScript pour afficher le temps restant en temps réel
-			let remainingTime = <?php echo $remaining_time; ?>; // Temps restant en secondes
+			let remainingTime = <?= $remaining_time; ?>; // Temps restant en secondes
 			let level = <?= $level; ?>; // Niveau actuel
 
 			function updateTimer() {
@@ -589,6 +472,119 @@ if (is_string($messages)) {
 					}
 			}
 
+			// Fonction pour récupérer et afficher le temps cumulé
+			function cumulTime() {
+					fetch('cumulTime.php')
+							.then(response => response.json())
+							.then(data => {
+									if (data.status === 'success') {
+											// Mettre à jour le contenu de <span id="cumulTime"></span>
+											document.getElementById('cumulTime').textContent = data.total_time;
+									} else {
+											console.error('Erreur :', data.message);
+									}
+							})
+							.catch(error => {
+									console.error('Erreur lors de la requête :', error);
+							});
+			}
+
+			// Appeler la fonction pour mettre à jour le temps cumulé
+			cumulTime();
+
+			// Fonction pour récupérer et afficher le niveau actuel
+			function currentLevel() {
+				fetch('currentLevel.php') // Remplacez par le chemin correct
+				.then(response => response.json())
+				.then(data => {
+						if (data.status === 'success') {
+								// Mettre à jour le contenu de <span id="currentLevel"></span>
+								document.getElementById('currentLevel').textContent = data.currentLevel;
+						} else {
+								console.error('Erreur :', data.message);
+						}
+				})
+				.catch(error => {
+						console.error('Erreur lors de la requête :', error);
+				});
+			}
+
+			// Appeler la fonction pour mettre à jour le niveau actuel et afficher le pop-up
+			currentLevel();
+
+			// Fonction pour récupérer et afficher les étapes du niveau suivant
+			function nextForm() {
+					fetch('nextForm.php') // Remplacez par le chemin correct
+							.then(response => response.json())
+							.then(data => {
+									if (data.status === 'success') {
+											// Mettre à jour le contenu de la div
+											const levelStepsDiv = document.getElementById('nextForm');
+											if (data.nextLevel <= 4) {
+													// Afficher les étapes du niveau suivant
+													levelStepsDiv.innerHTML = `
+															<p>Pour accéder au niveau ${data.nextLevel}, vous devez accomplir les étapes suivantes :</p>
+															<ul>
+																	${data.steps.map(step => `<li>${step}</li>`).join('')}
+															</ul>
+															<form id="uploadForm${data.nextLevel}" enctype="multipart/form-data">
+																	<input type="hidden" name="level" value="${data.nextLevel}">
+																	<div class="mb-3">
+																			<label for="imageUpload${data.nextLevel}" class="form-label">Téléverser une preuve</label>
+																			<input type="file" class="form-control" id="imageUpload${data.nextLevel}" name="image" required>
+																	</div>
+																	<button type="button" class="btn btn-primary" onclick="submitForm(${data.nextLevel})">Soumettre</button>
+															</form>
+													`;
+											} else {
+													// Afficher un message si l'utilisateur a atteint le dernier niveau
+													levelStepsDiv.innerHTML = '<p>Vous avez atteint le dernier niveau.</p>';
+											}
+
+									} else {
+											console.error('Erreur :', data.message);
+									}
+							})
+							.catch(error => {
+									console.error('Erreur lors de la requête :', error);
+							});
+			}
+
+			// Appeler la fonction pour mettre à jour les étapes du niveau suivant et afficher le pop-up
+			nextForm();
+
+			// Fonction pour récupérer et afficher les messages de statut
+			function currentStatus() {
+					fetch('currentStatus.php') // Remplacez par le chemin correct
+					.then(response => response.json())
+					.then(data => {
+							if (data.status === 'success') {
+									// Mettre à jour le contenu de <p id="status"></p>
+									const statusElement = document.getElementById('status');
+									if (data.messages.length > 0) {
+											// Afficher les messages de statut
+											statusElement.innerHTML = `
+													<div class="success">
+															${data.messages.map(message => `<p>${message}</p>`).join('')}
+													</div>
+											`;
+									} else {
+											// Aucun message à afficher
+											statusElement.innerHTML = '<p>Aucun message de statut.</p>';
+									}
+							} else {
+									console.error('Erreur :', data.message);
+							}
+					})
+					.catch(error => {
+							console.error('Erreur lors de la requête :', error);
+					});
+			}
+
+			// Appeler la fonction pour mettre à jour les messages de statut
+			currentStatus();
+
+			// Fonction pour donner un bonus de 40min chaque 1h
 			function fetchBonus() {
 				fetch('bonus.php') // Remplacez par le chemin correct vers bonus.php
 				.then(response => {
@@ -599,6 +595,8 @@ if (is_string($messages)) {
 				})
 				.then(data => {
 						if (data.success) {
+								// Appeler cumulTime pour mettre à jour l'affichage du temps cumulé
+								cumulTime();
 								// Afficher un pop-up de succès avec SweetAlert
 								Swal.fire({
 										icon: 'success', // Icône de succès
