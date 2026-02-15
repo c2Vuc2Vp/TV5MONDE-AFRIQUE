@@ -34,7 +34,7 @@
     "dist": "terser src/bootstrap-maxlength.js -o dist/bootstrap-maxlength.js -b && terser src/bootstrap-maxlength.js -o dist/bootstrap-maxlength.min.js -c"
   },
   "dependencies": {
-    "bootstrap": "^4.4.1",
+    "bootstrap": "^5.0.1",
     "jquery": "^3.5.1",
     "qunit": "^2.10.0"
   },
